@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glow &amp; Grow — Quest Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #0E0F12;
+      --bg-card: #17191E;
+      --bg-subtle: #111317;
+      --bg-hover: #22252D;
+      --border-main: #272A32;
+      --border-strong: #373B46;
+      --text-main: #F3F4F6;
+      --text-sub: #9CA3AF;
+      --text-muted: #6B7280;
+      --accent-btn: #F3F4F6;
+      --accent-btn-text: #0E0F12;
+      --xp-bar: #8BB89F;
+      --quest-done-bg: #15211B;
+      --quest-done-border: #2A4235;
+      --header-bg: rgba(14, 15, 18, 0.9);
+    }
+    body.theme-light {
+      --bg-app: #F3F4F6;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9FAFB;
+      --bg-hover: #E5E7EB;
+      --border-main: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --text-main: #111827;
+      --text-sub: #4B5563;
+      --text-muted: #6B7280;
+      --accent-btn: #111827;
+      --accent-btn-text: #FFFFFF;
+      --xp-bar: #3D7A57;
+      --quest-done-bg: #ECFDF5;
+      --quest-done-border: #A7F3D0;
+      --header-bg: rgba(243, 244, 246, 0.92);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .g-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-main);
+      transition: background-color 0.25s ease, border-color 0.2s ease;
+    }
+    .g-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-main);
+    }
+    .g-btn-primary {
+      background-color: var(--accent-btn);
+      color: var(--accent-btn-text);
+    }
+    .g-btn-secondary {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-main);
+      color: var(--text-main);
+    }
+    .g-btn-secondary:hover {
+      background-color: var(--bg-hover);
+    }
+    .g-header {
+      background-color: var(--header-bg);
+      border-bottom: 1px solid var(--border-main);
+    }
+    .g-text-sub { color: var(--text-sub); }
+    .g-text-muted { color: var(--text-muted); }
+    .g-quest-done {
+      background-color: var(--quest-done-bg) !important;
+      border-color: var(--quest-done-border) !important;
+    }
+    .nav-tab-active {
+      background-color: var(--accent-btn);
+      color: var(--accent-btn-text);
+    }
+    .nav-tab-idle {
+      color: var(--text-sub);
+    }
+    .nav-tab-idle:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .progress-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Game Header -->
+  <header class="sticky top-0 z-30 g-header backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl g-btn-primary flex items-center justify-center font-extrabold text-sm tracking-tight shadow-xs">
+          GG
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">GLOW &amp; GROW</h1>
+          <p class="text-[11px] g-text-sub" id="header-subtitle">Chế độ 120 ngày</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Theme Toggle (Dark / Light) -->
+        <button id="btn-toggle-theme" class="p-2 rounded-xl g-btn-secondary transition flex items-center gap-1.5 text-xs font-semibold" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng Tối">
+          <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+          <span id="theme-label" class="hidden sm:inline">Sáng</span>
+        </button>
+        <button id="btn-open-quiz" class="px-3 py-2 rounded-xl text-xs font-semibold g-btn-secondary transition flex items-center gap-1.5">
+          <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Nhân vật</span>
+        </button>
+        <button id="btn-open-settings" class="p-2 rounded-xl g-btn-secondary transition" title="Cài đặt &amp; Sao lưu" aria-label="Cài đặt">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 space-y-4 pb-24 sm:pb-10">
+
+    <!-- Compact RPG Player HUD -->
+    <section class="g-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl g-subtle flex flex-col items-center justify-center shrink-0">
+            <span class="text-[10px] font-bold g-text-muted uppercase">Level</span>
+            <span class="text-lg font-extrabold leading-none" id="hud-level">1</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm sm:text-base font-bold" id="hud-rank-title">Người Mới Bắt Đầu</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md g-subtle" id="hud-streak">0 🔥</span>
+            </div>
+            <p class="text-xs g-text-sub mt-0.5" id="hud-subline">Hoàn thành nhiệm vụ mỗi ngày để lên cấp.</p>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-sm font-extrabold" id="hud-xp">0 XP</div>
+          <div class="text-[11px] g-text-muted" id="hud-next-lv">Còn 45 XP lên Lv.2</div>
+        </div>
+      </div>
+
+      <!-- XP Progress Bar -->
+      <div class="w-full h-2.5 rounded-full g-subtle overflow-hidden">
+        <div id="hud-xp-bar" class="h-full rounded-full progress-fill" style="width: 0%; background-color: var(--xp-bar);"></div>
+      </div>
+
+      <!-- Quick Character Stats Row -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="g-subtle rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="text-[11px] g-text-muted">BMI</span>
+          <span class="text-xs font-bold" id="hud-bmi">--</span>
+        </div>
+        <div class="g-subtle rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="text-[11px] g-text-muted">Mục tiêu</span>
+          <span class="text-xs font-bold" id="hud-kcal">-- kcal</span>
+        </div>
+        <div class="g-subtle rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="text-[11px] g-text-muted">Lịch tập</span>
+          <span class="text-xs font-bold" id="hud-workout">--</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean 4-Tab Game Navigation -->
+    <nav class="grid grid-cols-4 gap-1.5 g-card p-1.5 rounded-2xl" aria-label="Menu chính">
+      <button data-tab="quests" class="tab-btn nav-tab-active py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="swords" class="w-4 h-4"></i> <span>Nhiệm vụ</span>
+      </button>
+      <button data-tab="map" class="tab-btn nav-tab-idle py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="map" class="w-4 h-4"></i> <span>Bản đồ</span>
+      </button>
+      <button data-tab="training" class="tab-btn nav-tab-idle py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="dumbbell" class="w-4 h-4"></i> <span>Tập &amp; Ăn</span>
+      </button>
+      <button data-tab="profile" class="tab-btn nav-tab-idle py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="scan-face" class="w-4 h-4"></i> <span>Hồ sơ</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: DAILY QUESTS -->
+    <section id="view-quests" class="space-y-4 fade-in">
+      <!-- Day Bar -->
+      <div class="g-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <button id="btn-prev-day" class="p-2 rounded-xl g-btn-secondary disabled:opacity-35 transition" aria-label="Ngày trước">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div class="text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wider g-text-muted" id="quest-phase-label">Giai đoạn 1</div>
+          <div class="text-sm sm:text-base font-extrabold" id="quest-day-heading">Ngày 1 / 120</div>
+        </div>
+        <button id="btn-next-day" class="p-2 rounded-xl g-btn-secondary disabled:opacity-35 transition" aria-label="Ngày sau">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 3 Main Quests -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider g-text-muted">Nhiệm vụ chính hôm nay</h3>
+          <span class="text-xs font-bold" id="today-done-count">0/3 Hoàn thành</span>
+        </div>
+        <div id="today-tasks-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Side Quests (Custom Habits) -->
+      <div class="g-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider g-text-muted">Nhiệm vụ phụ (Tự thêm)</h3>
+        </div>
+        <form id="custom-task-form" class="flex gap-2">
+          <input id="custom-task-input" type="text" maxlength="80" placeholder="Ví dụ: Uống đủ 2L nước, ngủ trước 23h..." class="flex-1 px-3.5 py-2.5 rounded-xl g-subtle text-sm focus:outline-none" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl g-btn-primary text-xs sm:text-sm font-bold transition shrink-0">
+            + Thêm
+          </button>
+        </form>
+        <div id="custom-tasks-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Quick Log (Mood & Note) -->
+      <div class="g-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider g-text-muted">Nhật ký nhanh <span id="checkin-day-label">Ngày 1</span></h3>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-mood="😫" class="mood-btn px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold transition">😫 Hơi oải</button>
+          <button type="button" data-mood="😐" class="mood-btn px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold transition">😐 Bình thường</button>
+          <button type="button" data-mood="🙂" class="mood-btn px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold transition">🙂 Ổn áp</button>
+          <button type="button" data-mood="🔥" class="mood-btn px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold transition">🔥 Rất cháy</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="checkin-note-input" type="text" maxlength="160" placeholder="Ghi nhanh cân nặng hoặc 1 điều làm tốt hôm nay..." class="flex-1 px-3.5 py-2.5 rounded-xl g-subtle text-sm focus:outline-none" />
+          <button id="btn-save-checkin" class="px-4 py-2.5 rounded-xl g-btn-primary text-xs sm:text-sm font-bold transition shrink-0">
+            Lưu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: JOURNEY MAP (3-6 MONTHS) -->
+    <section id="view-map" class="hidden space-y-4 fade-in">
+      <div class="g-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold" id="roadmap-header-title">Bản đồ hành trình</h3>
+          <p class="text-xs g-text-sub mt-0.5">Bấm vào ô ngày bất kỳ để chuyển nhanh tới nhiệm vụ ngày đó.</p>
+        </div>
+        <select id="roadmap-month-select" class="px-3 py-2 rounded-xl g-subtle text-xs sm:text-sm font-semibold focus:outline-none"></select>
+      </div>
+      <div id="roadmap-container" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 3: TRAINING & NUTRITION -->
+    <section id="view-training" class="hidden space-y-4 fade-in">
+      <!-- Sub-toggle inside Training & Nutrition -->
+      <div class="grid grid-cols-2 gap-2 g-card p-1.5 rounded-2xl">
+        <button id="subtab-workout" class="subtab-btn nav-tab-active py-2 rounded-xl text-xs sm:text-sm font-bold transition">Lịch tập tuần</button>
+        <button id="subtab-nutrition" class="subtab-btn nav-tab-idle py-2 rounded-xl text-xs sm:text-sm font-bold transition">Calories &amp; Dinh dưỡng</button>
+      </div>
+
+      <!-- Workout Panel -->
+      <div id="panel-workout" class="space-y-3">
+        <div class="g-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold" id="workout-plan-title">Lịch tập cá nhân hóa</h3>
+            <p class="text-xs g-text-sub mt-0.5" id="workout-plan-subtitle"></p>
+          </div>
+          <button id="btn-edit-from-workout" class="px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold self-start shrink-0">Đổi lịch tập</button>
+        </div>
+        <div id="workout-schedule-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Nutrition Panel -->
+      <div id="panel-nutrition" class="hidden space-y-3">
+        <div class="g-card rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold">Chỉ số &amp; Năng lượng hằng ngày</h3>
+              <p class="text-xs g-text-sub">Công thức Mifflin-St Jeor theo hồ sơ của bạn</p>
+            </div>
+            <button id="btn-edit-from-nutrition" class="px-3 py-1.5 rounded-xl g-btn-secondary text-xs font-semibold">Sửa chỉ số</button>
+          </div>
+          <div id="nutrition-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <div class="g-subtle rounded-xl p-3.5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider g-text-muted">Nguyên tắc ăn uống: <span id="nutri-goal-name"></span></h4>
+            <ul id="nutri-tips-list" class="space-y-1.5 text-xs sm:text-sm g-text-sub list-disc list-inside"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CHARACTER PROFILE, SKIN, BODY PHOTOS & JOURNAL -->
+    <section id="view-profile" class="hidden space-y-4 fade-in">
+      <div class="g-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">Phân tích Da, Body &amp; Nhật ký</h3>
+          <p class="text-xs g-text-sub">Tổng hợp từ hồ sơ, ngân sách, thói quen và ảnh đối chiếu.</p>
+        </div>
+        <button id="btn-edit-from-analysis" class="px-3 py-2 rounded-xl g-btn-secondary text-xs font-semibold shrink-0">Cập nhật</button>
+      </div>
+
+      <!-- Skin & Budget Plan -->
+      <div class="g-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-sm font-bold">Da mặt &amp; Chu trình Skincare</h4>
+          <span id="analysis-skin-badge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold g-subtle"></span>
+        </div>
+        <div id="face-analysis-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start"></div>
+      </div>
+
+      <!-- Full Body 4-side Photos -->
+      <div class="g-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-sm font-bold">Ảnh Hình thể 4 góc &amp; Phương án</h4>
+          <span id="analysis-body-badge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold g-subtle"></span>
+        </div>
+        <div id="body-photos-preview" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div id="body-analysis-text" class="g-subtle rounded-xl p-3 space-y-1.5 text-xs sm:text-sm g-text-sub"></div>
+      </div>
+
+      <!-- Habits -->
+      <div class="g-card rounded-2xl p-4 space-y-2.5">
+        <h4 class="text-sm font-bold">Thói quen cần điều chỉnh</h4>
+        <div id="habits-analysis-list" class="space-y-2 text-xs sm:text-sm g-text-sub"></div>
+      </div>
+
+      <!-- Journal History -->
+      <div class="g-card rounded-2xl p-4 space-y-3">
+        <h4 class="text-sm font-bold">Lịch sử Nhật ký</h4>
+        <div id="journal-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden g-btn-primary text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+  <!-- MODAL: Quest Detail Guide -->
+  <div id="modal-guide" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="g-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="guide-pillar-tag" class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold g-subtle mb-1.5"></span>
+          <h3 id="guide-title" class="text-lg font-bold leading-snug"></h3>
+        </div>
+        <button id="btn-close-guide" class="p-2 rounded-xl g-btn-secondary transition" aria-label="Đóng">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="guide-why" class="text-xs sm:text-sm g-text-sub g-subtle p-3.5 rounded-xl"></p>
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider g-text-muted mb-2">Các bước thực hiện:</h4>
+        <ol id="guide-steps" class="space-y-2 text-sm list-decimal list-inside"></ol>
+      </div>
+      <div class="pt-2 flex gap-2">
+        <button id="btn-guide-toggle-done" class="flex-1 py-3 rounded-xl font-bold text-sm transition"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 5-Step Character Setup Wizard -->
+  <div id="modal-quiz" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="g-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold g-text-muted" id="wizard-step-label">Bước 1 / 5</div>
+          <h3 class="text-lg font-bold mt-0.5" id="wizard-step-title">Chỉ số cơ thể</h3>
+        </div>
+        <button id="btn-close-quiz" class="p-2 rounded-xl g-btn-secondary transition" aria-label="Đóng">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="w-full h-1.5 g-subtle rounded-full overflow-hidden">
+        <div id="wizard-progress-bar" class="h-full transition-all duration-300" style="width: 20%; background-color: var(--xp-bar);"></div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="wizard-step-1" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold g-text-sub mb-1">Giới tính</label>
+            <select id="inp-gender" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none">
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold g-text-sub mb-1">Độ tuổi</label>
+            <input id="inp-age" type="number" min="14" max="80" value="22" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold g-text-sub mb-1">Chiều cao (cm)</label>
+            <input id="inp-height" type="number" min="120" max="220" value="170" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold g-text-sub mb-1">Cân nặng (kg)</label>
+            <input id="inp-weight" type="number" min="30" max="200" step="0.5" value="65" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1">Mức độ vận động hiện tại</label>
+          <select id="inp-activity" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none">
+            <option value="1.2">Ít vận động (Ngồi nhiều, hầu như không tập)</option>
+            <option value="1.375">Nhẹ nhàng (Đi bộ / tập nhẹ 1–3 buổi/tuần)</option>
+            <option value="1.55">Trung bình (Tập luyện 3–5 buổi/tuần)</option>
+            <option value="1.725">Năng động (Tập nặng 6–7 buổi/tuần)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="wizard-step-2" class="hidden space-y-2">
+        <p class="text-xs g-text-sub">Chọn mục tiêu hình thể để hệ thống tính Calories &amp; Macros chuẩn:</p>
+        <button type="button" data-bodygoal="lose_weight" class="bodygoal-opt w-full text-left p-3 rounded-xl g-subtle transition">
+          <div class="font-bold text-sm">Giảm cân (Thâm hụt nhẹ)</div>
+          <div class="text-xs g-text-muted mt-0.5">Giảm ~450 kcal/ngày so với TDEE để giảm mỡ an toàn.</div>
+        </button>
+        <button type="button" data-bodygoal="recomp" class="bodygoal-opt w-full text-left p-3 rounded-xl g-subtle transition">
+          <div class="font-bold text-sm">Tăng cơ giảm mỡ (Body Recomp)</div>
+          <div class="text-xs g-text-muted mt-0.5">Thâm hụt nhẹ 200 kcal/ngày + đạm cao &amp; tập kháng lực.</div>
+        </button>
+        <button type="button" data-bodygoal="maintain" class="bodygoal-opt w-full text-left p-3 rounded-xl g-subtle transition">
+          <div class="font-bold text-sm">Giữ cân &amp; Săn chắc</div>
+          <div class="text-xs g-text-muted mt-0.5">Ăn bằng TDEE, tập trung vào chất lượng đồ ăn và giấc ngủ.</div>
+        </button>
+        <button type="button" data-bodygoal="lean_bulk" class="bodygoal-opt w-full text-left p-3 rounded-xl g-subtle transition">
+          <div class="font-bold text-sm">Tăng cơ tăng cân (Lean Bulk)</div>
+          <div class="text-xs g-text-muted mt-0.5">Dư nhẹ 250 kcal/ngày + đạm cao để tăng cơ ít mỡ.</div>
+        </button>
+        <button type="button" data-bodygoal="gain_weight" class="bodygoal-opt w-full text-left p-3 rounded-xl g-subtle transition">
+          <div class="font-bold text-sm">Tăng cân (Cho người gầy)</div>
+          <div class="text-xs g-text-muted mt-0.5">Dư 400 kcal/ngày, chia nhỏ 4–5 bữa kết hợp tập luyện.</div>
+        </button>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="wizard-step-3" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-2">Bạn tập ở đâu?</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-place="home" class="place-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">🏠 Tập ở nhà</div>
+              <div class="text-[11px] g-text-muted mt-0.5">Bodyweight / tạ nhỏ.</div>
+            </button>
+            <button type="button" data-place="gym" class="place-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">🏋️ Phòng Gym</div>
+              <div class="text-[11px] g-text-muted mt-0.5">Đầy đủ máy &amp; tạ.</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1.5">Số buổi tập / tuần (2 – 6 buổi)</label>
+          <div class="grid grid-cols-5 gap-2">
+            <button type="button" data-freq="2" class="freq-opt py-2.5 rounded-xl g-subtle text-center font-bold text-sm transition">2</button>
+            <button type="button" data-freq="3" class="freq-opt py-2.5 rounded-xl g-subtle text-center font-bold text-sm transition">3</button>
+            <button type="button" data-freq="4" class="freq-opt py-2.5 rounded-xl g-subtle text-center font-bold text-sm transition">4</button>
+            <button type="button" data-freq="5" class="freq-opt py-2.5 rounded-xl g-subtle text-center font-bold text-sm transition">5</button>
+            <button type="button" data-freq="6" class="freq-opt py-2.5 rounded-xl g-subtle text-center font-bold text-sm transition">6</button>
+          </div>
+          <div id="freq-preview-note" class="mt-2 p-2.5 rounded-xl g-subtle text-xs g-text-sub"></div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--border-main)] space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold">Ảnh Full Body 4 mặt (Tùy chọn)</label>
+            <span class="text-[10px] g-text-muted">Có thể bỏ qua</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <label class="cursor-pointer g-subtle rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[72px]">
+              <input type="file" accept="image/*" capture="environment" data-slot="front" class="hidden photo-input" />
+              <img id="prev-front" class="hidden w-full h-14 object-cover rounded-lg mb-1" alt="Mặt trước" />
+              <span id="lbl-front" class="text-[11px] g-text-muted">📷 Trước</span>
+            </label>
+            <label class="cursor-pointer g-subtle rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[72px]">
+              <input type="file" accept="image/*" capture="environment" data-slot="back" class="hidden photo-input" />
+              <img id="prev-back" class="hidden w-full h-14 object-cover rounded-lg mb-1" alt="Mặt sau" />
+              <span id="lbl-back" class="text-[11px] g-text-muted">📷 Sau</span>
+            </label>
+            <label class="cursor-pointer g-subtle rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[72px]">
+              <input type="file" accept="image/*" capture="environment" data-slot="left" class="hidden photo-input" />
+              <img id="prev-left" class="hidden w-full h-14 object-cover rounded-lg mb-1" alt="Bên trái" />
+              <span id="lbl-left" class="text-[11px] g-text-muted">📷 Trái</span>
+            </label>
+            <label class="cursor-pointer g-subtle rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[72px]">
+              <input type="file" accept="image/*" capture="environment" data-slot="right" class="hidden photo-input" />
+              <img id="prev-right" class="hidden w-full h-14 object-cover rounded-lg mb-1" alt="Bên phải" />
+              <span id="lbl-right" class="text-[11px] g-text-muted">📷 Phải</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div id="wizard-step-4" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1.5">Ngân sách hàng tháng</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-budget="low" class="budget-opt p-2.5 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-xs">Tiết kiệm</div>
+              <div class="text-[10px] g-text-muted">&lt; 500k</div>
+            </button>
+            <button type="button" data-budget="medium" class="budget-opt p-2.5 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-xs">Trung bình</div>
+              <div class="text-[10px] g-text-muted">500k–1.5tr</div>
+            </button>
+            <button type="button" data-budget="high" class="budget-opt p-2.5 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-xs">Thoải mái</div>
+              <div class="text-[10px] g-text-muted">&gt; 1.5tr</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1.5">Loại da mặt</label>
+          <select id="inp-skin-type" class="w-full px-3 py-2.5 rounded-xl g-subtle text-sm focus:outline-none">
+            <option value="oily">Da dầu</option>
+            <option value="combination">Da hỗn hợp</option>
+            <option value="dry">Da khô</option>
+            <option value="sensitive">Da nhạy cảm</option>
+            <option value="normal">Da thường</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1.5">Tình trạng da (Chọn nhiều)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-concern="acne" class="concern-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Mụn / Thâm</button>
+            <button type="button" data-concern="pores" class="concern-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Lỗ chân lông to</button>
+            <button type="button" data-concern="dull" class="concern-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Xỉn màu</button>
+            <button type="button" data-concern="dark_circles" class="concern-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Quầng thâm</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-1.5">Thói quen cần sửa (Chọn nhiều)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-habit="late_sleep" class="habit-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Thức khuya</button>
+            <button type="button" data-habit="low_water" class="habit-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Ít uống nước</button>
+            <button type="button" data-habit="sugar_oil" class="habit-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Đồ ngọt/dầu</button>
+            <button type="button" data-habit="sit_long" class="habit-opt px-2.5 py-1.5 rounded-lg g-subtle text-xs font-semibold">Ngồi lâu/gù</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--border-main)] space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold">Chụp ảnh mặt (Tùy chọn)</label>
+            <span class="text-[10px] g-text-muted">Có thể bỏ qua</span>
+          </div>
+          <label class="cursor-pointer g-subtle rounded-xl p-3 flex items-center gap-3">
+            <input type="file" accept="image/*" capture="user" data-slot="face" class="hidden photo-input" />
+            <img id="prev-face" class="hidden w-14 h-14 object-cover rounded-xl shrink-0" alt="Ảnh mặt" />
+            <div class="text-xs g-text-sub" id="lbl-face">📷 Bấm để chụp/tải ảnh mặt để phân tích sơ bộ &amp; lưu đối chiếu.</div>
+          </label>
+        </div>
+      </div>
+
+      <!-- STEP 5 -->
+      <div id="wizard-step-5" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-2">Hướng đi ưu tiên</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-focus="balanced" class="focus-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">✦ Toàn diện</div>
+              <div class="text-[11px] g-text-muted">Cân bằng tất cả.</div>
+            </button>
+            <button type="button" data-focus="health" class="focus-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">🌿 Thể chất</div>
+              <div class="text-[11px] g-text-muted">Hình thể &amp; Sức khỏe.</div>
+            </button>
+            <button type="button" data-focus="appearance" class="focus-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">◈ Ngoại hình</div>
+              <div class="text-[11px] g-text-muted">Da mặt &amp; Gu mặc.</div>
+            </button>
+            <button type="button" data-focus="mindset" class="focus-opt text-left p-3 rounded-xl g-subtle transition">
+              <div class="font-bold text-sm">🧠 Kỷ luật</div>
+              <div class="text-[11px] g-text-muted">Tư duy &amp; Nếp sống.</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold g-text-sub mb-2">Thời gian hành trình (3 – 6 tháng)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-months="3" class="duration-opt p-3 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-sm">3 Tháng</div>
+              <div class="text-[11px] g-text-muted">90 ngày</div>
+            </button>
+            <button type="button" data-months="4" class="duration-opt p-3 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-sm">4 Tháng</div>
+              <div class="text-[11px] g-text-muted">120 ngày</div>
+            </button>
+            <button type="button" data-months="6" class="duration-opt p-3 rounded-xl g-subtle text-center transition">
+              <div class="font-bold text-sm">6 Tháng</div>
+              <div class="text-[11px] g-text-muted">180 ngày</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-main)]">
+        <button id="btn-wiz-prev" class="px-4 py-2.5 rounded-xl g-btn-secondary text-sm font-semibold transition invisible">
+          Quay lại
+        </button>
+        <button id="btn-wiz-next" class="px-5 py-2.5 rounded-xl g-btn-primary text-sm font-bold transition">
+          Tiếp theo →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings & Sync -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="g-card w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">Cài đặt &amp; Đồng bộ</h3>
+        <button id="btn-close-settings" class="p-2 rounded-xl g-btn-secondary transition" aria-label="Đóng">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="g-subtle rounded-xl p-3.5 space-y-1.5">
+        <div class="text-xs font-bold">Chuyển dữ liệu giữa Điện thoại &amp; Laptop</div>
+        <p class="text-xs g-text-sub leading-relaxed">Sao chép mã sao lưu rồi dán sang thiết bị khác để giữ nguyên Level, XP và lộ trình của bạn.</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="btn-export-data" class="w-full py-2.5 px-4 rounded-xl g-btn-secondary text-sm font-semibold transition flex items-center justify-center gap-2">
+          <i data-lucide="copy" class="w-4 h-4"></i> Sao chép mã sao lưu
+        </button>
+
+        <div class="space-y-1.5">
+          <textarea id="import-data-input" rows="2" placeholder="Dán mã sao lưu vào đây..." class="w-full px-3 py-2 rounded-xl g-subtle text-xs focus:outline-none"></textarea>
+          <button id="btn-import-data" class="w-full py-2.5 px-4 rounded-xl g-btn-primary text-sm font-bold transition">
+            Khôi phục dữ liệu
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-[var(--border-main)]">
+        <div id="reset-confirm-box" class="hidden space-y-2 mb-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30">
+          <p class="text-xs text-red-400 font-medium">Bạn chắc chắn muốn xóa toàn bộ tiến độ và quay về Lv.1?</p>
+          <div class="flex gap-2">
+            <button id="btn-confirm-reset" class="flex-1 py-2 rounded-lg bg-red-600 text-white text-xs font-bold">Xóa &amp; Làm lại</button>
+            <button id="btn-cancel-reset" class="flex-1 py-2 rounded-lg g-btn-secondary text-xs font-semibold">Hủy</button>
+          </div>
+        </div>
+        <button id="btn-ask-reset" class="w-full py-2.5 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 transition">
+          Làm lại từ đầu (Reset tiến độ)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BUDGET_LABELS = { low: 'Tiết kiệm', medium: 'Trung bình', high: 'Thoải mái' };
+    const SKIN_LABELS = { oily: 'Da dầu', combination: 'Da hỗn hợp', dry: 'Da khô', sensitive: 'Da nhạy cảm', normal: 'Da thường' };
+
+    const BODY_GOALS = {
+      lose_weight: {
+        label: 'Giảm cân', delta: -450, proteinPerKg: 1.8, fatRatio: 0.25,
+        tips: ['Duy trì thâm hụt ~450 kcal/ngày để giảm 0.4–0.5 kg/tuần.', 'Ưu tiên đạm nạc và rau xanh trước bữa để no lâu.', 'Hạn chế calo lỏng từ trà sữa, nước ngọt.']
+      },
+      recomp: {
+        label: 'Tăng cơ giảm mỡ', delta: -200, proteinPerKg: 2.0, fatRatio: 0.25,
+        tips: ['Thâm hụt nhẹ ~200 kcal/ngày giúp vừa đốt mỡ vừa giữ cơ.', 'Đảm bảo ~2g đạm/kg cân nặng kết hợp tập kháng lực.', 'Theo dõi vòng eo mỗi 2 tuần thay vì chỉ cân hàng ngày.']
+      },
+      maintain: {
+        label: 'Giữ cân', delta: 0, proteinPerKg: 1.6, fatRatio: 0.28,
+        tips: ['Ăn bằng mức TDEE với thực phẩm tươi ít chế biến.', 'Uống đủ 1.8–2.2L nước mỗi ngày.', 'Duy trì vận động đều để giữ vóc dáng săn chắc.']
+      },
+      lean_bulk: {
+        label: 'Tăng cơ tăng cân', delta: 250, proteinPerKg: 2.0, fatRatio: 0.25,
+        tips: ['Dư nhẹ 250 kcal/ngày giúp tăng cơ sạch, ít tích mỡ.', 'Nạp tinh bột phức trước tập 1–2 tiếng để đủ sức.', 'Ngủ đủ 7.5–8 tiếng để cơ phục hồi và phát triển.']
+      },
+      gain_weight: {
+        label: 'Tăng cân', delta: 400, proteinPerKg: 1.7, fatRatio: 0.30,
+        tips: ['Dư ~400 kcal/ngày; chia thành 4–5 bữa nhỏ nếu mau no.', 'Bổ sung bơ, hạt, sữa, chuối giàu năng lượng lành mạnh.', 'Tập kháng lực để cân tăng vào cơ.']
+      }
+    };
+
+    const WORKOUT_MODULES = {
+      gym: {
+        full_a: { name: 'Toàn thân A (Nền tảng)', duration: '45–55p', exercises: ['Squat — 3x10–12', 'Đẩy ngực tạ đơn — 3x10–12', 'Kéo xô máy — 3x10–12', 'Đẩy vai ngồi — 3x10', 'Plank — 3x40s'] },
+        full_b: { name: 'Toàn thân B (Cơ sau)', duration: '45–55p', exercises: ['Romanian Deadlift tạ đơn — 3x10–12', 'Chèo lưng máy — 3x12', 'Đẩy ngực dốc lên — 3x10–12', 'Đạp đùi máy — 3x12', 'Gập bụng — 3x15'] },
+        upper: { name: 'Thân trên (Ngực • Lưng • Vai)', duration: '45–50p', exercises: ['Đẩy ngực tạ đơn — 3x10–12', 'Kéo xô rộng tay — 3x10–12', 'Bay vai ngang — 3x12–15', 'Chèo tạ 1 tay — 3x10/bên', 'Tay trước & sau cáp — 2x12'] },
+        lower: { name: 'Thân dưới & Bụng', duration: '45–50p', exercises: ['Squat / Leg Press — 4x10–12', 'Romanian Deadlift — 3x10–12', 'Đá & móc đùi máy — 3x12', 'Walking Lunges — 3x10/chân', 'Plank — 3x40s'] },
+        push: { name: 'Push (Ngực • Vai • Tay sau)', duration: '45–55p', exercises: ['Đẩy ngực phẳng — 4x8–12', 'Đẩy ngực dốc — 3x10–12', 'Đẩy vai tạ đơn — 3x10', 'Bay vai ngang — 3x15', 'Đẩy cáp tay sau — 3x12–15'] },
+        pull: { name: 'Pull (Lưng • Tay trước)', duration: '45–55p', exercises: ['Kéo xô máy — 4x10–12', 'Chèo lưng cáp — 3x10–12', 'Face Pull (chống gù) — 3x15', 'Cuốn tay trước — 3x12', 'Treo xà giãn lưng — 2x30s'] },
+        legs: { name: 'Legs (Chân • Mông • Core)', duration: '45–55p', exercises: ['Squat / Leg Press — 4x10–12', 'Romanian Deadlift — 3x10–12', 'Móc đùi sau — 3x12', 'Nhún bắp chân — 3x15', 'Plank nghiêng — 3x30s'] }
+      },
+      home: {
+        full_a: { name: 'Toàn thân tại nhà A', duration: '30–35p', exercises: ['Bodyweight Squat — 3x15', 'Hít đất (hoặc quỳ gối) — 3x8–12', 'Glute Bridge — 3x15', 'Superman nâng lưng — 3x12', 'Plank — 3x35s'] },
+        full_b: { name: 'Toàn thân tại nhà B', duration: '30–35p', exercises: ['Reverse Lunges — 3x10/chân', 'Hít đất tay hẹp / Chống ghế — 3x10', 'Donkey Kicks — 3x15/bên', 'Mountain Climbers — 3x30s', 'Giãn cơ cổ vai — 5p'] },
+        upper: { name: 'Thân trên tại nhà', duration: '30p', exercises: ['Hít đất chuẩn — 4x8–12', 'Pike Push-up — 3x8–10', 'Kéo khuỷu tay chữ W nằm sấp — 3x15', 'Chống đẩy ghế tay sau — 3x10–12', 'Plank chạm vai — 3x20'] },
+        lower: { name: 'Thân dưới & Bụng tại nhà', duration: '30–35p', exercises: ['Squat chậm — 4x15', 'Split Squat — 3x10/chân', 'Glute Bridge — 3x15', 'Nâng chân nằm ngửa — 3x12', 'Wall Sit — 3x40s'] },
+        push: { name: 'Push tại nhà', duration: '30p', exercises: ['Hít đất chuẩn/gối — 4x10–12', 'Hít đất dốc — 3x10', 'Pike Push-up — 3x8–10', 'Chống đẩy ghế — 3x12'] },
+        pull: { name: 'Pull & Tư thế tại nhà', duration: '25–30p', exercises: ['Kéo tay chữ Y-T-W — 3x12', 'Superman — 3x12', 'Chèo khăn/chai nước — 3x15', 'Bird-Dog — 3x10/bên'] },
+        legs: { name: 'Legs tại nhà', duration: '30p', exercises: ['Squat — 4x15', 'Lunges bước lùi — 3x12/chân', 'Glute Bridge 1 chân — 3x10/chân', 'Nhún bắp chân — 3x20'] }
+      }
+    };
+
+    const SPLIT_PATTERNS = {
+      2: { label: '2 buổi/tuần (Full Body)', desc: 'Tập T2 & T5, các ngày còn lại nghỉ ngơi hoặc đi bộ nhẹ.', days: ['full_a', 'rest', 'rest', 'full_b', 'rest', 'rest', 'rest'] },
+      3: { label: '3 buổi/tuần (Cân bằng)', desc: 'Tập T2 – T4 – T6 giúp cơ phục hồi đủ 48h giữa mỗi buổi.', days: ['full_a', 'rest', 'full_b', 'rest', 'upper', 'rest', 'rest'] },
+      4: { label: '4 buổi/tuần (Upper/Lower)', desc: 'Chia rõ Thân trên & Thân dưới, giữ 3 ngày nghỉ phục hồi.', days: ['upper', 'lower', 'rest', 'upper', 'lower', 'rest', 'rest'] },
+      5: { label: '5 buổi/tuần (Chuyên sâu)', desc: 'Upper/Lower kết hợp Push/Pull/Legs, nghỉ T4 & CN.', days: ['upper', 'lower', 'rest', 'push', 'pull', 'legs', 'rest'] },
+      6: { label: '6 buổi/tuần (PPL x2)', desc: 'Push/Pull/Legs 2 vòng/tuần, nghỉ Chủ nhật.', days: ['push', 'pull', 'legs', 'push', 'pull', 'legs', 'rest'] }
+    };
+
+    const WEEKDAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+    const FREQ_NOTES = {
+      2: 'Lịch Full Body 2 buổi/tuần — tối ưu cho người bận rộn.',
+      3: 'Lịch 3 buổi/tuần (T2-T4-T6) — dễ duy trì nhất cho người mới.',
+      4: 'Lịch Upper/Lower 4 buổi/tuần — cân bằng giữa tập và nghỉ.',
+      5: 'Lịch 5 buổi/tuần — cải thiện hình thể nhanh và rõ.',
+      6: 'Lịch Push/Pull/Legs 6 buổi/tuần — cường độ cao.'
+    };
+
+    const TASK_POOL = {
+      health: [
+        { size: '2p', title: 'Uống 1 ly nước đầy khi vừa thức dậy', why: 'Bù nước sau giấc ngủ giúp tỉnh táo và hỗ trợ trao đổi chất.', steps: ['Chuẩn bị sẵn ly nước từ tối.', 'Uống từng ngụm hết ly nước khi thức dậy.'] },
+        { size: 'Đêm', title: 'Ngủ đủ 7.5–8h & rời màn hình trước ngủ 30p', why: 'Ngủ đủ giúp phục hồi cơ bắp, giảm thèm ăn và sáng da.', steps: ['Đặt báo thức nhắc ngủ trước 30p.', 'Sạc điện thoại xa giường ngủ.'] }
+      ],
+      nutrition_tasks: {
+        lose_weight: { size: 'Cả ngày', title: 'Ăn theo mức {kcal} kcal (ưu tiên rau & đạm)', why: 'Thâm hụt nhẹ giúp giảm mỡ bền vững.', steps: ['Ăn rau và đạm trước tinh bột.', 'Tránh nước ngọt, trà sữa nhiều đường.', 'Đạt ~{protein}g đạm trong ngày.'] },
+        recomp: { size: 'Cả ngày', title: 'Nạp đủ ~{protein}g đạm trong mức {kcal} kcal', why: 'Đủ đạm giúp vừa đốt mỡ vừa giữ/tăng cơ.', steps: ['Mỗi bữa chính đều có nguồn đạm rõ ràng.', 'Không bỏ bữa để tránh mất cơ.'] },
+        maintain: { size: 'Cả ngày', title: 'Ăn cân bằng quanh {kcal} kcal thực phẩm tươi', why: 'Giữ năng lượng ổn định cả ngày.', steps: ['Ưu tiên đồ hấp, luộc, áp chảo ít dầu.', 'Ngưng ăn vặt sau 20h.'] },
+        lean_bulk: { size: 'Cả ngày', title: 'Đạt {kcal} kcal & {protein}g đạm để tăng cơ sạch', why: 'Cơ bắp cần dư nhẹ năng lượng và đủ đạm.', steps: ['Thêm 1 bữa phụ giàu đạm + tinh bột tốt.', 'Uống đủ nước suốt cả ngày.'] },
+        gain_weight: { size: 'Cả ngày', title: 'Chia 4–5 bữa để đạt {kcal} kcal', why: 'Chia nhỏ bữa giúp người gầy dễ nạp đủ calo.', steps: ['Ăn 3 bữa chính + 2 bữa phụ giàu năng lượng.', 'Không uống nhiều nước sát trước bữa ăn.'] }
+      },
+      appearance: [
+        { size: '5p', title: 'Skincare chuẩn cho {skinType} (Ngân sách {budget})', why: 'Chăm đúng loại da giúp da khỏe sạch không tốn kém.', steps: ['Sáng: Rửa mặt -> Dưỡng ẩm -> Chống nắng.', 'Tối: Tẩy trang -> Rửa mặt -> Dưỡng ẩm.'] },
+        { size: '5p', title: 'Đứng thẳng lưng dựa tường 3 phút chỉnh dáng', why: 'Dáng thẳng giúp thần thái tự tin hơn ngay lập tức.', steps: ['Áp gót, mông, vai, sau đầu vào tường 3 phút.', 'Giữ cảm giác mở vai khi đi lại.'] },
+        { size: '10p', title: 'Chuẩn bị 1 set đồ phẳng phiu & vệ sinh giày', why: 'Sự gọn gàng luôn tạo thiện cảm mạnh.', steps: ['Chọn đồ vừa vặn, ủi phẳng.', 'Lau sạch đế và mũi giày.'] }
+      ],
+      mindset: [
+        { size: '10p', title: 'Dọn gọn bàn làm việc / góc phòng 10 phút', why: 'Không gian sạch giúp đầu óc bớt quá tải.', steps: ['Hẹn giờ 10 phút.', 'Bỏ rác, xếp lại sách vở và laptop.'] },
+        { size: '20p', title: 'Đọc 10 trang sách hoặc học kỹ năng mới 20p', why: 'Grow up đến từ việc nâng cấp tri thức mỗi ngày.', steps: ['Tắt thông báo điện thoại 20 phút.', 'Ghi lại 1 ý hay nhất.'] },
+        { size: '1h', title: '1 tiếng không mạng xã hội (Digital Detox)', why: 'Giúp não phục hồi khả năng tập trung sâu.', steps: ['Chọn khung giờ cố định.', 'Thay bằng đọc sách, tập luyện hoặc trò chuyện.'] }
+      ],
+      confidence: [
+        { size: '5p', title: 'Giao tiếp bằng mắt & mỉm cười tự nhiên', why: 'Sự tự tin được rèn từ các tương tác nhỏ hàng ngày.', steps: ['Nhìn thẳng mắt khi nói chuyện/cảm ơn.', 'Nói chậm rãi, rõ ràng.'] },
+        { size: '10p', title: 'Ghi xuống 3 điều bạn làm tốt hôm nay', why: 'Ghi nhận bản thân giúp tăng động lực bền vững.', steps: ['Mở mục Nhật ký nhanh bên dưới.', 'Viết ngắn gọn 3 gạch đầu dòng.'] }
+      ]
+    };
+
+    const STORAGE_KEY = 'glow_grow_quest_v5';
+
+    let state = {
+      theme: 'dark',
+      profile: {
+        gender: 'male', age: 22, height: 170, weight: 65, activity: 1.375,
+        bodyGoal: 'recomp', workoutPlace: 'home', workoutFreq: 3,
+        budget: 'low', skinType: 'combination', skinConcerns: ['acne'], habits: ['late_sleep'],
+        focus: 'balanced', months: 4
+      },
+      photos: { face: '', front: '', back: '', left: '', right: '' },
+      photoStats: { faceBrightness: null, faceRedness: null },
+      selectedDay: 1,
+      selectedRoadmapMonth: 1,
+      completedIds: [],
+      customTasks: [],
+      checkins: {},
+      activeTab: 'quests',
+      trainingSubTab: 'workout',
+      hasCompletedOnboarding: false
+    };
+
+    let wizardStep = 1;
+    let activeGuideTask = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('glow_grow_dark_v4');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state, ...parsed,
+            profile: { ...state.profile, ...(parsed.profile || {}) },
+            photos: { ...state.photos, ...(parsed.photos || {}) },
+            photoStats: { ...state.photoStats, ...(parsed.photoStats || {}) }
+          };
+          if (['today', 'roadmap', 'pillars'].includes(state.activeTab)) state.activeTab = 'quests';
+          if (['workout', 'nutrition'].includes(state.activeTab)) state.activeTab = 'training';
+          if (['analysis', 'journal'].includes(state.activeTab)) state.activeTab = 'profile';
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function applyTheme() {
+      const isLight = state.theme === 'light';
+      document.body.classList.toggle('theme-light', isLight);
+      const icon = document.getElementById('theme-icon');
+      const lbl = document.getElementById('theme-label');
+      if (icon && lbl) {
+        icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+        lbl.textContent = isLight ? 'Tối' : 'Sáng';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function processUploadedPhoto(file, slot) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 420;
+            const scale = Math.min(1, maxW / img.width);
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (slot === 'face') {
+              try {
+                const data = ctx.getImageData(Math.round(w * 0.25), Math.round(h * 0.2), Math.round(w * 0.5), Math.round(h * 0.5)).data;
+                let lumSum = 0, redDeltaSum = 0, count = 0;
+                for (let i = 0; i < data.length; i += 16) {
+                  const r = data[i], g = data[i + 1], b = data[i + 2];
+                  lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+                  redDeltaSum += (r - g);
+                  count++;
+                }
+                state.photoStats.faceBrightness = count ? Math.round(lumSum / count) : 128;
+                state.photoStats.faceRedness = count ? Math.round(redDeltaSum / count) : 15;
+              } catch (e) {}
+            }
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            state.photos[slot] = dataUrl;
+            saveState();
+            resolve(dataUrl);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function computeMetrics() {
+      const { gender, age, height, weight, activity, bodyGoal } = state.profile;
+      const hMeters = Math.max(1.0, height / 100);
+      const bmi = weight / (hMeters * hMeters);
+      let bmiStatus = 'Bình thường';
+      if (bmi < 18.5) bmiStatus = 'Thiếu cân';
+      else if (bmi >= 25 && bmi < 30) bmiStatus = 'Thừa cân';
+      else if (bmi >= 30) bmiStatus = 'Béo phì';
+
+      const bmr = gender === 'male'
+        ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+        : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+
+      const tdee = Math.round(bmr * Number(activity));
+      const goalCfg = BODY_GOALS[bodyGoal] || BODY_GOALS.recomp;
+      const minFloor = gender === 'male' ? 1500 : 1200;
+      const targetKcal = Math.max(minFloor, Math.round(tdee + goalCfg.delta));
+
+      const proteinG = Math.round(weight * goalCfg.proteinPerKg);
+      const fatG = Math.round((targetKcal * goalCfg.fatRatio) / 9);
+      const remainingKcal = Math.max(200, targetKcal - (proteinG * 4) - (fatG * 9));
+      const carbG = Math.round(remainingKcal / 4);
+
+      return { bmi: bmi.toFixed(1), bmiStatus, tdee, targetKcal, proteinG, carbG, fatG, goalCfg };
+    }
+
+    function getTotalDays() {
+      return (Number(state.profile.months) || 4) * 30;
+    }
+
+    function getWeeklyWorkoutSchedule() {
+      const place = state.profile.workoutPlace === 'gym' ? 'gym' : 'home';
+      const freq = Math.min(6, Math.max(2, Number(state.profile.workoutFreq) || 3));
+      const goal = state.profile.bodyGoal || 'recomp';
+      const split = SPLIT_PATTERNS[freq] || SPLIT_PATTERNS[3];
+      const modules = WORKOUT_MODULES[place];
+
+      const days = split.days.map((slotKey, idx) => {
+        const weekday = WEEKDAY_NAMES[idx];
+        if (slotKey === 'rest') {
+          const isCut = goal === 'lose_weight' || goal === 'recomp';
+          return {
+            weekday, isRest: true,
+            title: isCut ? 'Nghỉ & Đi bộ nhẹ' : 'Ngày nghỉ phục hồi',
+            duration: isCut ? '20–30p' : 'Nghỉ ngơi',
+            exercises: isCut
+              ? ['Đi bộ nhẹ 5.000–7.000 bước', 'Giãn cơ cổ-vai-lưng 10 phút', 'Ngủ đủ 8 tiếng']
+              : ['Nghỉ ngơi hoàn toàn để cơ tái tạo', 'Uống đủ nước & ăn đủ đạm mục tiêu']
+          };
+        }
+        const mod = modules[slotKey] || modules.full_a;
+        const extra = (goal === 'lose_weight' || goal === 'recomp') ? ['+ Thêm 10–15p đi bộ nhanh cuối buổi'] : [];
+        return { weekday, isRest: false, title: mod.name, duration: mod.duration, exercises: [...mod.exercises, ...extra] };
+      });
+      return { place, freq, split, days };
+    }
+
+    function getTasksForDay(dayNum) {
+      const totalDays = getTotalDays();
+      const metrics = computeMetrics();
+      const focus = state.profile.focus || 'balanced';
+      const goalKey = state.profile.bodyGoal || 'recomp';
+      const schedule = getWeeklyWorkoutSchedule();
+      const dayWorkout = schedule.days[(dayNum - 1) % 7];
+
+      const ratio = dayNum / totalDays;
+      const phaseTitle = ratio <= 0.33 ? 'Giai đoạn 1: Khởi tạo nền tảng' : ratio <= 0.67 ? 'Giai đoạn 2: Tăng tốc' : 'Giai đoạn 3: Bứt phá về đích';
+
+      const workoutTask = {
+        id: `d${dayNum}_t0`, tag: 'Thể chất', xp: 15, size: dayWorkout.duration,
+        title: dayWorkout.isRest ? `${dayWorkout.weekday}: ${dayWorkout.title}` : `Tập (${schedule.place === 'gym' ? 'Gym' : 'Tại nhà'}): ${dayWorkout.title}`,
+        why: dayWorkout.isRest ? 'Phục hồi cơ bắp giúp phát triển bền vững.' : `Thiết kế theo lịch ${schedule.freq} buổi/tuần.`,
+        steps: dayWorkout.exercises
+      };
+
+      const nutriTpl = TASK_POOL.nutrition_tasks[goalKey] || TASK_POOL.nutrition_tasks.recomp;
+      const fmt = (s) => s
+        .replace(/\{kcal\}/g, metrics.targetKcal)
+        .replace(/\{protein\}/g, metrics.proteinG)
+        .replace(/\{skinType\}/g, SKIN_LABELS[state.profile.skinType] || 'Da thường')
+        .replace(/\{budget\}/g, BUDGET_LABELS[state.profile.budget] || 'Tiết kiệm');
+
+      const nutriTask = {
+        id: `d${dayNum}_t1`, tag: 'Dinh dưỡng', xp: 15, size: nutriTpl.size,
+        title: fmt(nutriTpl.title), why: fmt(nutriTpl.why), steps: nutriTpl.steps.map(fmt)
+      };
+
+      let slot3;
+      if (focus === 'appearance') slot3 = dayNum % 3 === 0 ? 'confidence' : 'appearance';
+      else if (focus === 'mindset') slot3 = dayNum % 3 === 0 ? 'confidence' : 'mindset';
+      else if (focus === 'health') slot3 = dayNum % 2 === 0 ? 'health' : 'appearance';
+      else slot3 = ['appearance', 'mindset', 'confidence'][(dayNum - 1) % 3];
+
+      const pool3 = TASK_POOL[slot3] || TASK_POOL.appearance;
+      const picked3 = pool3[dayNum % pool3.length];
+      const tagMap = { health: 'Sức khỏe', appearance: 'Ngoại hình', mindset: 'Kỷ luật', confidence: 'Tự tin' };
+      const task3 = {
+        id: `d${dayNum}_t2`, tag: tagMap[slot3] || 'Phát triển', xp: 15, size: picked3.size,
+        title: fmt(picked3.title), why: fmt(picked3.why), steps: picked3.steps.map(fmt)
+      };
+
+      return { day: dayNum, phaseTitle, weekday: dayWorkout.weekday, tasks: [workoutTask, nutriTask, task3] };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === 'function') confetti({ particleCount: 40, spread: 55, origin: { y: 0.72 } });
+    }
+
+    function calculateStreak() {
+      const totalDays = getTotalDays();
+      let streak = 0;
+      for (let d = 1; d <= totalDays; d++) {
+        const prefix = `d${d}_`;
+        if (state.completedIds.some(id => id.startsWith(prefix))) streak++;
+        else if (d <= state.selectedDay && d > 1) break;
+      }
+      return streak;
+    }
+
+    function renderHUD() {
+      const totalDays = getTotalDays();
+      const xp = state.completedIds.length * 15;
+      const xpPerLevel = 90; // 2 days of quests per level
+      const level = Math.floor(xp / xpPerLevel) + 1;
+      const currentLevelXp = xp % xpPerLevel;
+      const pct = Math.round((currentLevelXp / xpPerLevel) * 100);
+      const streak = calculateStreak();
+      const m = computeMetrics();
+
+      const ranks = ['Người Mới Bắt Đầu', 'Người Giữ Nhịp', 'Chiến Binh Kỷ Luật', 'Phiên Bản Nâng Cấp', 'Bậc Thầy Glow Up'];
+      const rankTitle = ranks[Math.min(ranks.length - 1, Math.floor((level - 1) / 3))];
+
+      document.getElementById('header-subtitle').textContent = `Lộ trình ${state.profile.months} tháng (${totalDays} ngày)`;
+      document.getElementById('hud-level').textContent = level;
+      document.getElementById('hud-rank-title').textContent = rankTitle;
+      document.getElementById('hud-streak').textContent = `${streak} 🔥`;
+      document.getElementById('hud-xp').textContent = `${xp} XP`;
+      document.getElementById('hud-next-lv').textContent = `Còn ${xpPerLevel - currentLevelXp} XP lên Lv.${level + 1}`;
+      document.getElementById('hud-xp-bar').style.width = `${pct}%`;
+
+      document.getElementById('hud-bmi').textContent = `${m.bmi} (${m.bmiStatus})`;
+      document.getElementById('hud-kcal').textContent = `${m.targetKcal} kcal`;
+      document.getElementById('hud-workout').textContent = `${state.profile.workoutPlace === 'gym' ? 'Gym' : 'Nhà'} • ${state.profile.workoutFreq}b/tuần`;
+    }
+
+    function toggleTask(taskId) {
+      const idx = state.completedIds.indexOf(taskId);
+      if (idx === -1) {
+        state.completedIds.push(taskId);
+        triggerConfetti();
+        showToast('+15 XP! Tiếp tục phát huy nhé');
+      } else {
+        state.completedIds.splice(idx, 1);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function openGuideModal(taskObj) {
+      activeGuideTask = taskObj;
+      document.getElementById('guide-pillar-tag').textContent = `${taskObj.tag} • ⏱ ${taskObj.size} • +${taskObj.xp} XP`;
+      document.getElementById('guide-title').textContent = taskObj.title;
+      document.getElementById('guide-why').textContent = `💡 ${taskObj.why}`;
+
+      const stepsEl = document.getElementById('guide-steps');
+      stepsEl.innerHTML = '';
+      taskObj.steps.forEach(s => {
+        const li = document.createElement('li');
+        li.textContent = s;
+        stepsEl.appendChild(li);
+      });
+
+      const isDone = state.completedIds.includes(taskObj.id);
+      const toggleBtn = document.getElementById('btn-guide-toggle-done');
+      toggleBtn.textContent = isDone ? '✓ Đã hoàn thành (Bỏ chọn)' : `Hoàn thành Quest (+${taskObj.xp} XP)`;
+      toggleBtn.className = `flex-1 py-3 rounded-xl font-bold text-sm transition ${isDone ? 'g-btn-secondary' : 'g-btn-primary'}`;
+
+      document.getElementById('modal-guide').classList.remove('hidden');
+    }
+
+    function renderQuests() {
+      const totalDays = getTotalDays();
+      if (state.selectedDay > totalDays) state.selectedDay = 1;
+      const dayData = getTasksForDay(state.selectedDay);
+
+      document.getElementById('quest-phase-label').textContent = `${dayData.phaseTitle} • ${dayData.weekday}`;
+      document.getElementById('quest-day-heading').textContent = `Ngày ${dayData.day} / ${totalDays}`;
+      document.getElementById('checkin-day-label').textContent = `Ngày ${dayData.day}`;
+      document.getElementById('btn-prev-day').disabled = state.selectedDay <= 1;
+      document.getElementById('btn-next-day').disabled = state.selectedDay >= totalDays;
+
+      const list = document.getElementById('today-tasks-list');
+      list.innerHTML = '';
+      let doneToday = 0;
+
+      dayData.tasks.forEach(task => {
+        const isDone = state.completedIds.includes(task.id);
+        if (isDone) doneToday++;
+
+        const card = document.createElement('div');
+        card.className = `g-card rounded-2xl p-4 flex items-center gap-3.5 transition ${isDone ? 'g-quest-done' : ''}`;
+
+        const checkBtn = document.createElement('button');
+        checkBtn.className = `w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 transition ${
+          isDone ? 'g-btn-primary border-transparent' : 'border-[var(--border-strong)] hover:border-[var(--text-main)]'
+        }`;
+        checkBtn.setAttribute('aria-label', 'Hoàn thành nhiệm vụ');
+        checkBtn.innerHTML = isDone ? '<i data-lucide="check" class="w-4 h-4"></i>' : '';
+        checkBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTask(task.id); });
+
+        const body = document.createElement('div');
+        body.className = 'flex-1 cursor-pointer min-w-0';
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md g-subtle">${task.tag} • ${task.size}</span>
+            <span class="text-[11px] font-extrabold g-text-sub">+${task.xp} XP</span>
+          </div>
+          <div class="text-sm sm:text-base font-bold leading-snug ${isDone ? 'line-through opacity-55' : ''}">${task.title}</div>
+        `;
+        body.addEventListener('click', () => openGuideModal(task));
+
+        card.appendChild(checkBtn);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+
+      document.getElementById('today-done-count').textContent = `${doneToday}/3 Hoàn thành`;
+
+      const customList = document.getElementById('custom-tasks-list');
+      customList.innerHTML = '';
+      if (state.customTasks.length === 0) {
+        customList.innerHTML = '<p class="text-xs g-text-muted italic">Chưa có nhiệm vụ phụ nào.</p>';
+      } else {
+        state.customTasks.forEach(ct => {
+          const isDone = !!(ct.doneDates && ct.doneDates[String(state.selectedDay)]);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl g-subtle';
+
+          const left = document.createElement('button');
+          left.className = 'flex items-center gap-2.5 flex-1 text-left';
+          left.innerHTML = `
+            <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs ${isDone ? 'g-btn-primary border-transparent' : 'border-[var(--border-strong)]'}">${isDone ? '✓' : ''}</span>
+            <span class="text-sm ${isDone ? 'line-through opacity-55' : ''}">${ct.text}</span>
+          `;
+          left.addEventListener('click', () => {
+            if (!ct.doneDates) ct.doneDates = {};
+            ct.doneDates[String(state.selectedDay)] = !isDone;
+            saveState();
+            renderQuests();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'p-1.5 g-text-muted hover:text-red-400 transition';
+          delBtn.setAttribute('aria-label', 'Xóa');
+          delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+          delBtn.addEventListener('click', () => {
+            state.customTasks = state.customTasks.filter(x => x.id !== ct.id);
+            saveState();
+            renderQuests();
+          });
+
+          row.appendChild(left);
+          row.appendChild(delBtn);
+          customList.appendChild(row);
+        });
+      }
+
+      const checkin = state.checkins[String(state.selectedDay)] || { mood: '', note: '' };
+      document.getElementById('checkin-note-input').value = checkin.note || '';
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        const active = btn.getAttribute('data-mood') === checkin.mood;
+        btn.classList.toggle('nav-tab-active', active);
+        btn.classList.toggle('g-btn-secondary', !active);
+      });
+    }
+
+    function renderMap() {
+      const months = Number(state.profile.months) || 4;
+      const select = document.getElementById('roadmap-month-select');
+      select.innerHTML = '';
+      for (let m = 1; m <= months; m++) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `Tháng ${m} (Ngày ${(m - 1) * 30 + 1} – ${m * 30})`;
+        if (m === state.selectedRoadmapMonth) opt.selected = true;
+        select.appendChild(opt);
+      }
+
+      document.getElementById('roadmap-header-title').textContent = `Bản đồ ${months} tháng (${months * 30} ngày)`;
+      const container = document.getElementById('roadmap-container');
+      container.innerHTML = '';
+
+      const m = state.selectedRoadmapMonth;
+      const startDay = (m - 1) * 30 + 1;
+      const endDay = m * 30;
+
+      const block = document.createElement('div');
+      block.className = 'g-card rounded-2xl p-4 space-y-3';
+      block.innerHTML = `<div class="text-sm font-bold">Tháng ${m}: Ngày ${startDay} – ${endDay}</div><div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="roadmap-days-grid"></div>`;
+      container.appendChild(block);
+
+      const grid = block.querySelector('#roadmap-days-grid');
+      for (let d = startDay; d <= endDay; d++) {
+        const done = [0, 1, 2].filter(i => state.completedIds.includes(`d${d}_t${i}`)).length;
+        const isAllDone = done === 3;
+        const btn = document.createElement('button');
+        btn.className = `p-2.5 rounded-xl border text-center transition ${
+          isAllDone ? 'g-quest-done font-bold' : d === state.selectedDay ? 'g-btn-primary font-bold border-transparent' : 'g-subtle hover:opacity-85'
+        }`;
+        btn.innerHTML = `<div class="text-xs font-bold">N${d}</div><div class="text-[10px] opacity-80">${isAllDone ? '✓ Xong' : `${done}/3`}</div>`;
+        btn.addEventListener('click', () => {
+          state.selectedDay = d;
+          saveState();
+          switchTab('quests');
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderTraining() {
+      const isWorkout = state.trainingSubTab === 'workout';
+      document.getElementById('subtab-workout').className = `subtab-btn py-2 rounded-xl text-xs sm:text-sm font-bold transition ${isWorkout ? 'nav-tab-active' : 'nav-tab-idle'}`;
+      document.getElementById('subtab-nutrition').className = `subtab-btn py-2 rounded-xl text-xs sm:text-sm font-bold transition ${!isWorkout ? 'nav-tab-active' : 'nav-tab-idle'}`;
+      document.getElementById('panel-workout').classList.toggle('hidden', !isWorkout);
+      document.getElementById('panel-nutrition').classList.toggle('hidden', isWorkout);
+
+      if (isWorkout) {
+        const schedule = getWeeklyWorkoutSchedule();
+        const placeText = schedule.place === 'gym' ? 'Phòng Gym' : 'Tại nhà';
+        document.getElementById('workout-plan-title').textContent = `${placeText} • ${schedule.split.label}`;
+        document.getElementById('workout-plan-subtitle').textContent = schedule.split.desc;
+
+        const list = document.getElementById('workout-schedule-list');
+        list.innerHTML = '';
+        schedule.days.forEach(day => {
+          const card = document.createElement('div');
+          card.className = `g-card rounded-2xl p-4 space-y-2 ${day.isRest ? 'opacity-75' : ''}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-bold g-subtle">${day.weekday}</span>
+                <h4 class="text-sm font-bold">${day.title}</h4>
+              </div>
+              <span class="text-xs g-text-muted shrink-0">⏱ ${day.duration}</span>
+            </div>
+            <ul class="space-y-1 text-xs sm:text-sm g-text-sub pl-1">
+              ${day.exercises.map(ex => `<li>• ${ex}</li>`).join('')}
+            </ul>
+          `;
+          list.appendChild(card);
+        });
+      } else {
+        const m = computeMetrics();
+        document.getElementById('nutrition-summary-cards').innerHTML = `
+          <div class="g-subtle rounded-xl p-3">
+            <div class="text-xs g-text-muted">BMI</div>
+            <div class="text-lg font-extrabold mt-0.5">${m.bmi} <span class="text-xs font-semibold g-text-sub">(${m.bmiStatus})</span></div>
+          </div>
+          <div class="g-subtle rounded-xl p-3">
+            <div class="text-xs g-text-muted">TDEE (Giữ cân)</div>
+            <div class="text-lg font-extrabold mt-0.5">${m.tdee} kcal</div>
+          </div>
+          <div class="g-subtle rounded-xl p-3">
+            <div class="text-xs g-text-muted">Mục tiêu/ngày</div>
+            <div class="text-lg font-extrabold mt-0.5">${m.targetKcal} kcal</div>
+            <div class="text-[11px] g-text-sub">${m.proteinG}g Đạm • ${m.carbG}g Bột • ${m.fatG}g Béo</div>
+          </div>
+        `;
+        document.getElementById('nutri-goal-name').textContent = m.goalCfg.label;
+        const tipsEl = document.getElementById('nutri-tips-list');
+        tipsEl.innerHTML = '';
+        m.goalCfg.tips.forEach(t => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          tipsEl.appendChild(li);
+        });
+      }
+    }
+
+    function renderProfile() {
+      const { skinType, skinConcerns, budget, habits, bodyGoal } = state.profile;
+      const m = computeMetrics();
+      document.getElementById('analysis-skin-badge').textContent = `${SKIN_LABELS[skinType]} • ${BUDGET_LABELS[budget]}`;
+      document.getElementById('analysis-body-badge').textContent = `${m.goalCfg.label} • BMI ${m.bmi}`;
+
+      const faceBox = document.getElementById('face-analysis-box');
+      const hasFace = !!state.photos.face;
+      const facePhotoHTML = hasFace
+        ? `<img src="${state.photos.face}" alt="Ảnh mặt" class="w-full h-40 object-cover rounded-xl border border-[var(--border-main)]" />`
+        : `<div class="g-subtle rounded-xl h-40 flex flex-col items-center justify-center text-center p-3 text-xs g-text-muted">📷 Chưa có ảnh mặt</div>`;
+
+      let imageObs = 'Đánh giá dựa trên hồ sơ da đã chọn.';
+      if (hasFace && state.photoStats.faceBrightness !== null) {
+        const lumNote = state.photoStats.faceBrightness < 85 ? 'Ảnh hơi thiếu sáng, nên chụp gần cửa sổ ban ngày.' : 'Độ sáng ảnh tốt.';
+        const redNote = state.photoStats.faceRedness > 26 ? 'Vùng da có sắc ấm/đỏ nhẹ, ưu tiên làm dịu & chống nắng.' : 'Sắc da tương đối đều.';
+        imageObs = `<strong>Phân tích ảnh trên thiết bị:</strong> ${lumNote} ${redNote}`;
+      }
+
+      const activeTip = skinConcerns.includes('acne') ? 'Chấm mụn / BHA 2% buổi tối 2–3 lần/tuần' : 'Tẩy tế bào chết dịu nhẹ 1–2 lần/tuần';
+      const budgetPlan = budget === 'low'
+        ? `<strong>Gói Tiết kiệm:</strong> 3 bước tối giản (Rửa mặt dịu nhẹ → Dưỡng ẩm → Chống nắng SPF 50+).`
+        : `<strong>Gói ${BUDGET_LABELS[budget]}:</strong> Tẩy trang + Rửa mặt + ${activeTip} + Dưỡng ẩm & Chống nắng.`;
+
+      faceBox.innerHTML = `
+        <div>${facePhotoHTML}</div>
+        <div class="sm:col-span-2 space-y-2 text-xs sm:text-sm g-text-sub">
+          <div class="g-subtle rounded-xl p-3">${imageObs}</div>
+          <div class="g-subtle rounded-xl p-3">${budgetPlan}</div>
+        </div>
+      `;
+
+      const bodyPreview = document.getElementById('body-photos-preview');
+      bodyPreview.innerHTML = '';
+      let count = 0;
+      [['front', 'Trước'], ['back', 'Sau'], ['left', 'Trái'], ['right', 'Phải']].forEach(([k, lbl]) => {
+        const src = state.photos[k];
+        if (src) count++;
+        const card = document.createElement('div');
+        card.className = 'g-subtle rounded-xl overflow-hidden';
+        card.innerHTML = src
+          ? `<img src="${src}" alt="${lbl}" class="w-full h-32 object-cover" /><div class="text-[10px] text-center py-1 g-text-muted">${lbl}</div>`
+          : `<div class="h-32 flex items-center justify-center text-[11px] g-text-muted">${lbl} (Trống)</div>`;
+        bodyPreview.appendChild(card);
+      });
+
+      document.getElementById('body-analysis-text').innerHTML = `
+        <p>${count > 0 ? `Đã lưu ${count}/4 góc ảnh đối chiếu.` : 'Chưa tải ảnh 4 mặt.'} Mục tiêu: <strong>${m.targetKcal} kcal/ngày</strong> (${m.proteinG}g đạm) + tập ${state.profile.workoutFreq} buổi/tuần.</p>
+      `;
+
+      const habitsBox = document.getElementById('habits-analysis-list');
+      habitsBox.innerHTML = '';
+      const habitMap = {
+        late_sleep: '🌙 Lùi giờ ngủ sớm hơn 15–20p mỗi tuần, tránh cà phê sau 14h.',
+        low_water: '💧 Đặt bình nước ngay trước mặt và uống 1 ly khi mới thức dậy.',
+        sugar_oil: '🥗 Thay trà sữa bằng trà ít đường/nước lọc, ưu tiên đồ hấp luộc.',
+        sit_long: '🪑 Đứng dậy vươn vai mỗi 50 phút và tập kéo lưng mở vai.'
+      };
+      if (!habits || habits.length === 0) {
+        habitsBox.innerHTML = '<p class="g-text-muted">Chưa có thói quen xấu nào được đánh dấu.</p>';
+      } else {
+        habits.forEach(h => {
+          if (habitMap[h]) {
+            const div = document.createElement('div');
+            div.className = 'g-subtle rounded-xl p-2.5';
+            div.textContent = habitMap[h];
+            habitsBox.appendChild(div);
+          }
+        });
+      }
+
+      const jList = document.getElementById('journal-list');
+      jList.innerHTML = '';
+      const entries = Object.entries(state.checkins).filter(([, v]) => v.mood || (v.note && v.note.trim())).sort((a, b) => Number(b[0]) - Number(a[0]));
+      if (entries.length === 0) {
+        jList.innerHTML = '<p class="text-xs g-text-muted italic">Chưa có ghi chú nhật ký nào.</p>';
+      } else {
+        entries.forEach(([d, data]) => {
+          const item = document.createElement('div');
+          item.className = 'g-subtle rounded-xl p-3 space-y-1';
+          item.innerHTML = `<div class="flex justify-between text-xs font-bold"><span>Ngày ${d}</span><span>${data.mood || ''}</span></div><p class="text-xs sm:text-sm g-text-sub">${data.note || ''}</p>`;
+          jList.appendChild(item);
+        });
+      }
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.classList.toggle('nav-tab-active', active);
+        btn.classList.toggle('nav-tab-idle', !active);
+      });
+      ['quests', 'map', 'training', 'profile'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHUD();
+      if (state.activeTab === 'quests') renderQuests();
+      if (state.activeTab === 'map') renderMap();
+      if (state.activeTab === 'training') renderTraining();
+      if (state.activeTab === 'profile') renderProfile();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncWizardPhotoPreviews() {
+      ['face', 'front', 'back', 'left', 'right'].forEach(slot => {
+        const src = state.photos[slot];
+        const img = document.getElementById(`prev-${slot}`);
+        const lbl = document.getElementById(`lbl-${slot}`);
+        if (!img || !lbl) return;
+        if (src) {
+          img.src = src;
+          img.classList.remove('hidden');
+          if (slot === 'face') lbl.textContent = '✓ Đã lưu ảnh mặt (Bấm để đổi)';
+          else lbl.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          if (slot === 'face') lbl.textContent = '📷 Bấm để chụp/tải ảnh mặt để phân tích sơ bộ & lưu đối chiếu.';
+          else lbl.classList.remove('hidden');
+        }
+      });
+    }
+
+    function syncWizardUI() {
+      document.getElementById('inp-gender').value = state.profile.gender;
+      document.getElementById('inp-age').value = state.profile.age;
+      document.getElementById('inp-height').value = state.profile.height;
+      document.getElementById('inp-weight').value = state.profile.weight;
+      document.getElementById('inp-activity').value = String(state.profile.activity);
+      document.getElementById('inp-skin-type').value = state.profile.skinType || 'combination';
+
+      const markSelected = (sel, matchFn) => {
+        document.querySelectorAll(sel).forEach(b => {
+          const active = matchFn(b);
+          b.classList.toggle('border-[var(--text-main)]', active);
+          b.classList.toggle('ring-1', active);
+          b.classList.toggle('ring-[var(--text-main)]', active);
+        });
+      };
+
+      markSelected('.bodygoal-opt', b => b.getAttribute('data-bodygoal') === state.profile.bodyGoal);
+      markSelected('.place-opt', b => b.getAttribute('data-place') === state.profile.workoutPlace);
+      markSelected('.freq-opt', b => Number(b.getAttribute('data-freq')) === Number(state.profile.workoutFreq));
+      document.getElementById('freq-preview-note').textContent = FREQ_NOTES[state.profile.workoutFreq] || FREQ_NOTES[3];
+      markSelected('.budget-opt', b => b.getAttribute('data-budget') === state.profile.budget);
+      markSelected('.concern-opt', b => (state.profile.skinConcerns || []).includes(b.getAttribute('data-concern')));
+      markSelected('.habit-opt', b => (state.profile.habits || []).includes(b.getAttribute('data-habit')));
+      markSelected('.focus-opt', b => b.getAttribute('data-focus') === state.profile.focus);
+      markSelected('.duration-opt', b => Number(b.getAttribute('data-months')) === Number(state.profile.months));
+
+      syncWizardPhotoPreviews();
+
+      const titles = {
+        1: ['Bước 1 / 5', 'Chỉ số cơ thể (BMI & TDEE)'],
+        2: ['Bước 2 / 5', 'Mục tiêu hình thể'],
+        3: ['Bước 3 / 5', 'Lịch tập & Ảnh Body 4 mặt'],
+        4: ['Bước 4 / 5', 'Ngân sách, Da mặt & Thói quen'],
+        5: ['Bước 5 / 5', 'Hướng đi & Thời gian']
+      };
+      document.getElementById('wizard-step-label').textContent = titles[wizardStep][0];
+      document.getElementById('wizard-step-title').textContent = titles[wizardStep][1];
+      document.getElementById('wizard-progress-bar').style.width = `${wizardStep * 20}%`;
+
+      [1, 2, 3, 4, 5].forEach(s => document.getElementById(`wizard-step-${s}`).classList.toggle('hidden', s !== wizardStep));
+      document.getElementById('btn-wiz-prev').classList.toggle('invisible', wizardStep === 1);
+      document.getElementById('btn-wiz-next').textContent = wizardStep === 5 ? 'Bắt đầu hành trình ✦' : 'Tiếp theo →';
+    }
+
+    function openWizard(step = 1) {
+      wizardStep = step;
+      syncWizardUI();
+      document.getElementById('modal-quiz').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+    document.getElementById('subtab-workout').addEventListener('click', () => { state.trainingSubTab = 'workout'; renderTraining(); });
+    document.getElementById('subtab-nutrition').addEventListener('click', () => { state.trainingSubTab = 'nutrition'; renderTraining(); });
+
+    document.getElementById('btn-prev-day').addEventListener('click', () => { if (state.selectedDay > 1) { state.selectedDay--; saveState(); renderQuests(); } });
+    document.getElementById('btn-next-day').addEventListener('click', () => { if (state.selectedDay < getTotalDays()) { state.selectedDay++; saveState(); renderQuests(); } });
+    document.getElementById('roadmap-month-select').addEventListener('change', (e) => { state.selectedRoadmapMonth = Number(e.target.value); saveState(); renderMap(); });
+
+    document.getElementById('custom-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('custom-task-input');
+      const val = input.value.trim();
+      if (!val) return;
+      state.customTasks.push({ id: 'c_' + Date.now(), text: val, doneDates: {} });
+      input.value = '';
+      saveState();
+      renderQuests();
+      showToast('Đã thêm nhiệm vụ phụ!');
+    });
+
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = String(state.selectedDay);
+        if (!state.checkins[key]) state.checkins[key] = { mood: '', note: '' };
+        state.checkins[key].mood = btn.getAttribute('data-mood');
+        saveState();
+        renderQuests();
+      });
+    });
+
+    document.getElementById('btn-save-checkin').addEventListener('click', () => {
+      const key = String(state.selectedDay);
+      if (!state.checkins[key]) state.checkins[key] = { mood: '', note: '' };
+      state.checkins[key].note = document.getElementById('checkin-note-input').value.trim();
+      saveState();
+      showToast('Đã lưu nhật ký!');
+    });
+
+    document.getElementById('btn-close-guide').addEventListener('click', () => document.getElementById('modal-guide').classList.add('hidden'));
+    document.getElementById('btn-guide-toggle-done').addEventListener('click', () => {
+      if (activeGuideTask) { toggleTask(activeGuideTask.id); openGuideModal(activeGuideTask); }
+    });
+
+    document.getElementById('btn-open-quiz').addEventListener('click', () => openWizard(1));
+    document.getElementById('btn-edit-from-nutrition').addEventListener('click', () => openWizard(1));
+    document.getElementById('btn-edit-from-workout').addEventListener('click', () => openWizard(3));
+    document.getElementById('btn-edit-from-analysis').addEventListener('click', () => openWizard(4));
+    document.getElementById('btn-close-quiz').addEventListener('click', () => {
+      state.hasCompletedOnboarding = true; saveState(); document.getElementById('modal-quiz').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.bodygoal-opt').forEach(b => b.addEventListener('click', () => { state.profile.bodyGoal = b.getAttribute('data-bodygoal'); syncWizardUI(); }));
+    document.querySelectorAll('.place-opt').forEach(b => b.addEventListener('click', () => { state.profile.workoutPlace = b.getAttribute('data-place'); syncWizardUI(); }));
+    document.querySelectorAll('.freq-opt').forEach(b => b.addEventListener('click', () => { state.profile.workoutFreq = Number(b.getAttribute('data-freq')); syncWizardUI(); }));
+    document.querySelectorAll('.budget-opt').forEach(b => b.addEventListener('click', () => { state.profile.budget = b.getAttribute('data-budget'); syncWizardUI(); }));
+    document.querySelectorAll('.concern-opt').forEach(b => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-concern'), a = state.profile.skinConcerns || [], i = a.indexOf(v);
+      if (i === -1) a.push(v); else a.splice(i, 1);
+      state.profile.skinConcerns = a; syncWizardUI();
+    }));
+    document.querySelectorAll('.habit-opt').forEach(b => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-habit'), a = state.profile.habits || [], i = a.indexOf(v);
+      if (i === -1) a.push(v); else a.splice(i, 1);
+      state.profile.habits = a; syncWizardUI();
+    }));
+    document.querySelectorAll('.focus-opt').forEach(b => b.addEventListener('click', () => { state.profile.focus = b.getAttribute('data-focus'); syncWizardUI(); }));
+    document.querySelectorAll('.duration-opt').forEach(b => b.addEventListener('click', () => { state.profile.months = Number(b.getAttribute('data-months')); syncWizardUI(); }));
+
+    document.querySelectorAll('.photo-input').forEach(inp => {
+      inp.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        await processUploadedPhoto(file, inp.getAttribute('data-slot'));
+        syncWizardPhotoPreviews();
+        showToast('Đã lưu ảnh!');
+      });
+    });
+
+    document.getElementById('btn-wiz-prev').addEventListener('click', () => { if (wizardStep > 1) { wizardStep--; syncWizardUI(); } });
+    document.getElementById('btn-wiz-next').addEventListener('click', () => {
+      if (wizardStep === 1) {
+        state.profile.gender = document.getElementById('inp-gender').value;
+        state.profile.age = Math.max(14, Math.min(80, Number(document.getElementById('inp-age').value) || 22));
+        state.profile.height = Math.max(120, Math.min(220, Number(document.getElementById('inp-height').value) || 170));
+        state.profile.weight = Math.max(30, Math.min(200, Number(document.getElementById('inp-weight').value) || 65));
+        state.profile.activity = Number(document.getElementById('inp-activity').value) || 1.375;
+        wizardStep = 2; syncWizardUI();
+      } else if (wizardStep === 2) { wizardStep = 3; syncWizardUI(); }
+      else if (wizardStep === 3) { wizardStep = 4; syncWizardUI(); }
+      else if (wizardStep === 4) { state.profile.skinType = document.getElementById('inp-skin-type').value; wizardStep = 5; syncWizardUI(); }
+      else {
+        state.hasCompletedOnboarding = true; state.selectedRoadmapMonth = 1;
+        if (state.selectedDay > getTotalDays()) state.selectedDay = 1;
+        saveState(); document.getElementById('modal-quiz').classList.add('hidden');
+        renderAll(); triggerConfetti(); showToast('Nhân vật & Lộ trình đã sẵn sàng!');
+      }
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      document.getElementById('modal-settings').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('modal-settings').classList.add('hidden'));
+
+    document.getElementById('btn-export-data').addEventListener('click', async () => {
+      const dataStr = btoa(unescape(encodeURIComponent(JSON.stringify({ ...state, photos: {} }))));
+      try { await navigator.clipboard.writeText(dataStr); showToast('Đã sao chép mã sao lưu!'); }
+      catch (e) {
+        const ta = document.getElementById('import-data-input'); ta.value = dataStr; ta.select();
+        document.execCommand('copy'); showToast('Đã sao chép mã sao lưu!');
+      }
+    });
+
+    document.getElementById('btn-import-data').addEventListener('click', () => {
+      const raw = document.getElementById('import-data-input').value.trim();
+      if (!raw) return;
+      try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (decoded && Array.isArray(decoded.completedIds)) {
+          state = { ...state, ...decoded, profile: { ...state.profile, ...(decoded.profile || {}) } };
+          saveState(); document.getElementById('import-data-input').value = '';
+          document.getElementById('modal-settings').classList.add('hidden');
+          applyTheme(); renderAll(); showToast('Đã khôi phục dữ liệu!');
+        } else showToast('Mã sao lưu không hợp lệ.');
+      } catch (e) { showToast('Mã sao lưu sai định dạng.'); }
+    });
+
+    document.getElementById('btn-ask-reset').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.remove('hidden'));
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.add('hidden'));
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state.selectedDay = 1; state.completedIds = []; state.customTasks = []; state.checkins = {};
+      saveState(); document.getElementById('modal-settings').classList.add('hidden');
+      switchTab('quests'); showToast('Đã reset về Lv.1!');
+    });
+
+    loadState();
+    applyTheme();
+    renderAll();
+    if (!state.hasCompletedOnboarding) openWizard(1);
+  </script>
+</body>
+</html>
